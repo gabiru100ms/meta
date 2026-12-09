@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meta Image Cloaker - Admin</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #e6edf3; min-height: 100vh; }
+    .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+    .sidebar { background: #161b22; border-right: 1px solid #30363d; padding: 24px 16px; overflow-y: auto; }
+    .sidebar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #30363d; }
+    .sidebar-header h2 { font-size: 16px; font-weight: 600; color: #f0883e; }
+    .btn-logout { background: transparent; border: 1px solid #30363d; color: #8b949e; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; transition: all 0.2s; }
+    .btn-logout:hover { background: #21262d; border-color: #f0883e; color: #f0883e; }
+    .campaign-list { list-style: none; }
+    .campaign-item { margin-bottom: 8px; }
+    .campaign-link { display: block; padding: 12px 16px; background: transparent; border: 1px solid transparent; border-radius: 8px; color: #e6edf3; text-decoration: none; font-size: 14px; transition: all 0.2s; }
+    .campaign-link:hover { background: #21262d; border-color: #30363d; }
+    .campaign-link.active { background: rgba(240, 136, 62, 0.1); border-color: #f0883e; color: #f0883e; }
+    .campaign-link.new { background: rgba(240, 136, 62, 0.1); border-color: #f0883e; color: #f0883e; font-weight: 500; }
+    .campaign-name { display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; }
+    .status-dot.inactive { background: #8b949e; }
+    .main { padding: 32px; overflow-y: auto; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+    .header h1 { font-size: 28px; font-weight: 600; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #e6edf3; }
+    input, textarea, select { width: 100%; padding: 10px 12px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: #e6edf3; font-size: 14px; font-family: inherit; transition: border-color 0.2s, box-shadow 0.2s; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #f0883e; box-shadow: 0 0 0 3px rgba(240, 136, 62, 0.15); }
+    .checkbox-group { display: flex; align-items: center; gap: 12px; }
+    .checkbox-group input { width: auto; }
+    .btn { padding: 10px 20px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; }
+    .btn-primary { background: #f0883e; color: #0d1117; }
+    .btn-primary:hover { background: #e07b35; }
+    .btn-danger { background: #3d1a1a; color: #f85149; border: 1px solid #8b2a2a; }
+    .btn-danger:hover { background: #4d1f1f; }
+    .btn-secondary { background: #21262d; color: #e6edf3; border: 1px solid #30363d; }
+    .btn-secondary:hover { background: #30363d; }
+    .btn-group { display: flex; gap: 12px; margin-top: 24px; }
+    .test-section { margin-top: 32px; padding-top: 24px; border-top: 1px solid #30363d; }
+    .test-section h3 { margin-bottom: 16px; font-size: 16px; }
+    .test-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .test-result { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+    .test-result.reviewer { border-color: #f85149; background: #3d1a1a; }
+    .test-result.user { border-color: #3fb950; background: #161b22; }
+    .test-result-label { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .test-result-value { font-family: 'Monaco', 'Menlo', monospace; font-size: 13px; color: #e6edf3; word-break: break-all; }
+    .url-display { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 16px; margin-top: 16px; font-family: 'Monaco', 'Menlo', monospace; font-size: 13px; color: #8b949e; word-break: break-all; }
+    .url-display strong { color: #e6edf3; }
+    .empty-state { text-align: center; padding: 60px 20px; color: #484f58; }
+    .empty-state h3 { margin-bottom: 8px; color: #8b949e; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid #30363d; padding: 16px; }
+      .campaign-list { display: flex; flex-wrap: wrap; gap: 8px; }
+      .campaign-item { flex: 1; min-width: 140px; }
+      .campaign-link { text-align: center; padding: 10px; }
+    }
+
+    /* Upload styles */
+    .upload-area { border: 2px dashed #30363d; border-radius: 8px; padding: 24px; text-align: center; transition: all 0.2s; cursor: pointer; background: #0d1117; }
+    .upload-area:hover, .upload-area.dragover { border-color: #f0883e; background: rgba(240, 136, 62, 0.05); }
+    .upload-area.has-file { border-color: #3fb950; background: rgba(63, 185, 80, 0.05); }
+    .upload-icon { font-size: 32px; margin-bottom: 12px; color: #8b949e; }
+    .upload-area.has-file .upload-icon { color: #3fb950; }
+    .upload-text { color: #8b949e; font-size: 14px; margin-bottom: 8px; }
+    .upload-area.has-file .upload-text { color: #3fb950; }
+    .upload-hint { color: #484f58; font-size: 12px; }
+    .upload-input { display: none; }
+    .file-preview { display: flex; align-items: center; gap: 12px; padding: 12px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; margin-top: 12px; }
+    .file-preview img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name { font-weight: 500; color: #e6edf3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-size { color: #8b949e; font-size: 12px; }
+    .btn-remove { background: transparent; border: 1px solid #8b2a2a; color: #f85149; padding: 6px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; }
+    .btn-remove:hover { background: #3d1a1a; }
+    .upload-type-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; margin-left: 8px; }
+    .upload-type-compliant { background: rgba(248, 81, 73, 0.2); color: #f85149; border: 1px solid #8b2a2a; }
+    .upload-type-real { background: rgba(63, 185, 80, 0.2); color: #3fb950; border: 1px solid #2d7d32; }
+    .hosting-notice { background: rgba(240, 136, 62, 0.1); border: 1px solid #f0883e; border-radius: 8px; padding: 16px; margin-bottom: 24px; }
+    .hosting-notice h4 { color: #f0883e; margin-bottom: 8px; font-size: 14px; }
+    .hosting-notice p { color: #8b949e; font-size: 13px; line-height: 1.6; margin-bottom: 8px; }
+    .hosting-notice code { background: #0d1117; padding: 2px 6px; border-radius: 4px; font-family: monospace; color: #f0883e; }
+    .hosting-notice ul { margin-left: 20px; color: #8b949e; font-size: 13px; line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Campanhas</h2>
+        <form action="/logout" method="POST" style="margin:0;"><button type="submit" class="btn-logout">Sair</button></form>
+      </div>
+      <ul class="campaign-list">
+        <li class="campaign-item">
+          <a href="/admin/new" class="campaign-link new">+ Nova Campanha</a>
+        </li>
+        <% configs.forEach(config => { %>
+          <li class="campaign-item">
+            <a href="/admin/edit/<%= config.campaignId %>" class="campaign-link <%= campaignId === config.campaignId ? 'active' : '' %>">
+              <span class="campaign-name">
+                <span class="status-dot <%= config.active ? '' : 'inactive' %>"></span>
+                <%= config.name %>
+              </span>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <div class="header">
+        <h1><%= campaignId ? (campaignId === 'new' ? 'Nova Campanha' : 'Editar: ' + config.name) : 'Dashboard' %></h1>
+      </div>
+
+      <% if (!campaignId) { %>
+        <div class="card empty-state">
+          <h3>Selecione uma campanha</h3>
+          <p>Use o menu lateral para criar ou editar campanhas</p>
+        </div>
+      <% } else { %>
+        <div class="hosting-notice">
+          <h4>⚠️ Hospedagem Necessária</h4>
+          <p>Este cloaker <strong>precisa rodar em um servidor público</strong> (VPS, cloud) com domínio próprio e SSL. Não funciona em localhost.</p>
+          <p><strong>Opções recomendadas:</strong></p>
+          <ul>
+            <li>VPS: DigitalOcean, Vultr, Linode, Hetzner (~$5-10/mês)</li>
+            <li>Cloud: AWS Lightsail, Google Cloud, Azure</li>
+            <li>Docker: <code>docker-compose up -d</code> no servidor</li>
+            <li>Domínio: compre em Namecheap, Cloudflare, Porkbun</li>
+            <li>SSL: Let's Encrypt (grátis, automático via nginx)</li>
+          </ul>
+          <p>Após hospedar, use <code>https://seu-dominio.com/i/campanha-id</code> nos anúncios do Meta.</p>
+        </div>
+
+        <form action="/admin/save" method="POST" class="card">
+          <input type="hidden" name="campaignId" value="<%= campaignId === 'new' ? '' : campaignId %>">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nome da Campanha</label>
+              <input type="text" name="name" value="<%= config?.name || '' %>" placeholder="Ex: Black Friday 2024" required>
+            </div>
+            
+            <div class="form-group">
+              <label>
+                Imagem Compliant (Reviewers)
+                <span class="upload-type-badge upload-type-compliant">Reviewer vê</span>
+              </label>
+              <input type="hidden" name="compliantImage" id="compliantImageInput" value="<%= config?.compliantImage || '' %>">
+              <div class="upload-area" id="compliantUploadArea" onclick="document.getElementById('compliantFileInput').click()">
+                <input type="file" id="compliantFileInput" class="upload-input" accept="image/jpeg,image/png,image/webp,image/gif" data-field="compliant">
+                <div class="upload-icon" id="compliantIcon">📁</div>
+                <div class="upload-text" id="compliantText">
+                  <% if (config?.compliantImage) { %>
+                    Imagem carregada: <%= config.compliantImage %>
+                  <% } else { %>
+                    Clique ou arraste para selecionar a imagem que o Facebook verá
+                  <% } %>
+                </div>
+                <div class="upload-hint">JPG, PNG, WebP, GIF — máx 10MB</div>
+                <div id="compliantPreview" class="file-preview" style="display:none;"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>
+                Imagem Real (Usuários)
+                <span class="upload-type-badge upload-type-real">Usuário vê</span>
+              </label>
+              <input type="hidden" name="realImage" id="realImageInput" value="<%= config?.realImage || '' %>">
+              <div class="upload-area" id="realUploadArea" onclick="document.getElementById('realFileInput').click()">
+                <input type="file" id="realFileInput" class="upload-input" accept="image/jpeg,image/png,image/webp,image/gif" data-field="real">
+                <div class="upload-icon" id="realIcon">📁</div>
+                <div class="upload-text" id="realText">
+                  <% if (config?.realImage) { %>
+                    Imagem carregada: <%= config.realImage %>
+                  <% } else { %>
+                    Clique ou arraste para selecionar sua imagem real
+                  <% } %>
+                </div>
+                <div class="upload-hint">JPG, PNG, WebP, GIF — máx 10MB</div>
+                <div id="realPreview" class="file-preview" style="display:none;"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Pixel ID Compliant (opcional)</label>
+              <input type="text" name="compliantPixelId" value="<%= config?.compliantPixelId || '' %>" placeholder="123456789012345">
+            </div>
+            <div class="form-group">
+              <label>Pixel ID Real (opcional)</label>
+              <input type="text" name="realPixelId" value="<%= config?.realPixelId || '' %>" placeholder="987654321098765">
+            </div>
+            <div class="form-group checkbox-group">
+              <input type="checkbox" name="active" id="active" <%= config?.active ? 'checked' : 'checked' %>>
+              <label for="active" style="margin:0;">Campanha ativa</label>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <% if (campaignId !== 'new') { %>
+              <form action="/admin/delete/<%= campaignId %>" method="POST" style="margin:0;" onsubmit="return confirm('Excluir esta campanha?')">
+                <button type="submit" class="btn btn-danger">Excluir</button>
+              </form>
+            <% } %>
+          </div>
+        </form>
+
+        <div class="card test-section">
+          <h3>Teste de Detecção</h3>
+          <p style="color:#8b949e;font-size:13px;margin-bottom:16px;">Simule requests de reviewers vs usuários reais</p>
+          <div class="test-grid">
+            <div class="form-group" style="margin:0;">
+              <label>IP de Teste</label>
+              <input type="text" id="testIp" placeholder="31.13.64.1 (Facebook) ou 187.45.12.3 (User)">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>User-Agent de Teste</label>
+              <input type="text" id="testUa" placeholder="facebookexternalhit/1.1 ou Mozilla/5.0...">
+            </div>
+          </div>
+          <button class="btn btn-secondary" onclick="runTest()">Executar Teste</button>
+          <div id="testResults" style="display:none;"></div>
+        </div>
+
+        <div class="card" style="margin-top:24px;">
+          <h3 style="margin-bottom:12px;">URLs da Campanha</h3>
+          <div class="url-display">
+            <strong>Imagem:</strong> http://SEU_DOMINIO/i/<%= campaignId === 'new' ? 'CAMPAIGN_ID' : campaignId %><br>
+            <strong>Pixel:</strong> http://SEU_DOMINIO/pixel/<%= campaignId === 'new' ? 'CAMPAIGN_ID' : campaignId %>
+          </div>
+          <p style="color:#8b949e;font-size:12px;margin-top:8px;">Substitua SEU_DOMINIO pelo domínio onde o cloaker está hospedado. Use essas URLs nos anúncios do Meta.</p>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+  <script>
+    // File upload handling
+    function setupUpload(field) {
+      const input = document.getElementById(field + 'FileInput');
+      const area = document.getElementById(field + 'UploadArea');
+      const preview = document.getElementById(field + 'Preview');
+      const hiddenInput = document.getElementById(field + 'ImageInput');
+      const icon = document.getElementById(field + 'Icon');
+      const text = document.getElementById(field + 'Text');
+
+      ['dragenter', 'dragover'].forEach(e => {
+        area.addEventListener(e, ev => { ev.preventDefault(); area.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(e => {
+        area.addEventListener(e, ev => { ev.preventDefault(); area.classList.remove('dragover'); });
+      });
+
+      area.addEventListener('drop', ev => {
+        const file = ev.dataTransfer.files[0];
+        if (file) handleFile(file);
+      });
+
+      input.addEventListener('change', ev => {
+        if (ev.target.files[0]) handleFile(ev.target.files[0]);
+      });
+
+      function handleFile(file) {
+        if (!file.type.match(/^image\/(jpeg|png|webp|gif)$/)) {
+          alert('Apenas imagens: JPG, PNG, WebP, GIF');
+          return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          alert('Arquivo muito grande. Máx 10MB.');
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('image', file);
+
+        fetch('/admin/upload', {
+          method: 'POST',
+          body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            hiddenInput.value = data.filename;
+            area.classList.add('has-file');
+            icon.textContent = '✅';
+            text.textContent = 'Imagem carregada: ' + data.originalName + ' (' + formatBytes(data.size) + ')';
+            
+            preview.innerHTML = `
+              <img src="/i/preview/${data.filename}" alt="Preview" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%2248%22><rect fill=%22%2330363d%22 width=%22100%25%22 height=%22100%25%22/></svg>'">
+              <div class="file-info">
+                <div class="file-name">${data.originalName}</div>
+                <div class="file-size">${formatBytes(data.size)} • ${data.mimetype}</div>
+              </div>
+              <button type="button" class="btn-remove" onclick="removeFile('${field}')">Remover</button>
+            `;
+            preview.style.display = 'flex';
+          } else {
+            alert('Erro no upload: ' + data.error);
+          }
+        })
+        .catch(err => {
+          alert('Erro no upload: ' + err.message);
+        });
+      }
+
+      window['removeFile'] = function(field) {
+        const area = document.getElementById(field + 'UploadArea');
+        const preview = document.getElementById(field + 'Preview');
+        const hiddenInput = document.getElementById(field + 'ImageInput');
+        const icon = document.getElementById(field + 'Icon');
+        const text = document.getElementById(field + 'Text');
+
+        hiddenInput.value = '';
+        area.classList.remove('has-file');
+        icon.textContent = '📁';
+        text.textContent = field === 'compliant' ? 'Clique ou arraste para selecionar a imagem que o Facebook verá' : 'Clique ou arraste para selecionar sua imagem real';
+        preview.style.display = 'none';
+        preview.innerHTML = '';
+        document.getElementById(field + 'FileInput').value = '';
+      };
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    setupUpload('compliant');
+    setupUpload('real');
+
+    async function runTest() {
+      const ip = document.getElementById('testIp').value;
+      const ua = document.getElementById('testUa').value;
+      const resultsDiv = document.getElementById('testResults');
+      resultsDiv.style.display = 'block';
+      resultsDiv.innerHTML = '<p style="color:#8b949e;">Testando...</p>';
+
+      try {
+        const res = await fetch('/admin/test-detection', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ testIp: ip, testUa: ua })
+        });
+        const data = await res.json();
+        renderResults(data);
+      } catch (err) {
+        resultsDiv.innerHTML = `<p style="color:#f85149;">Erro: ${err.message}</p>`;
+      }
+    }
+
+    function renderResults(data) {
+      const resultsDiv = document.getElementById('testResults');
+      const isReviewer = data.isReviewer;
+      resultsDiv.innerHTML = `
+        <div class="test-result ${isReviewer ? 'reviewer' : 'user'}">
+          <div class="test-result-label">Decisão Final</div>
+          <div class="test-result-value">${data.details.finalDecision}</div>
+        </div>
+        <div class="test-result ${data.details.ip.match ? 'reviewer' : 'user'}">
+          <div class="test-result-label">IP Check (${data.details.ip.ip})</div>
+          <div class="test-result-value">${data.details.ip.reason}</div>
+        </div>
+        <div class="test-result ${data.details.userAgent.match ? 'reviewer' : 'user'}">
+          <div class="test-result-label">User-Agent</div>
+          <div class="test-result-value">${data.details.userAgent.reason}</div>
+        </div>
+        <div class="test-result ${data.details.headers.length > 0 ? 'reviewer' : 'user'}">
+          <div class="test-result-label">Headers Suspeitos</div>
+          <div class="test-result-value">${data.details.headers.length > 0 ? data.details.headers.map(h => h.header).join(', ') : 'Nenhum'}</div>
+        </div>
+        <div class="test-result ${data.details.acceptSuspicious ? 'reviewer' : 'user'}">
+          <div class="test-result-label">Accept Headers</div>
+          <div class="test-result-value">${data.details.acceptSuspicious ? 'Suspeitos (genéricos)' : 'Normais'}</div>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
